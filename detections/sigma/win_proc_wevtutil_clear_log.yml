@@ -1,0 +1,26 @@
+title: Windows Event Log Cleared With wevtutil
+id: 4fe1b042-4409-49af-b1a0-d5bd69990282
+status: test
+description: |
+  Detects wevtutil.exe clearing an event log ("cl" or "clear-log"). Attackers clear logs to hide what they
+  did. Windows also writes event 1102 (Security) or 104 (System) when a log is cleared.
+references:
+  - https://attack.mitre.org/techniques/T1685/005/
+author: Gurmandeep Johal
+date: 2026-12-09
+tags:
+  - attack.defense-impairment
+  - attack.t1685.005
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  selection_img:
+    - Image|endswith: '\wevtutil.exe'
+    - OriginalFileName: 'wevtutil.exe'
+  selection_cli:
+    CommandLine|re: '(?i)\s(cl|clear-log)\s'
+  condition: selection_img and selection_cli
+falsepositives:
+  - Rare on workstations. Some imaging scripts clear logs before sealing a golden image.
+level: high

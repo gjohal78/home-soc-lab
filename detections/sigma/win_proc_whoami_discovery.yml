@@ -1,0 +1,27 @@
+title: Whoami Privilege and Group Discovery
+id: e9cf2a98-6ae7-48a3-b6ff-845c5337d37c
+status: test
+description: |
+  Detects whoami.exe asked for all privileges or groups. On its own this is low risk, but it is a classic
+  first command after an attacker gets a shell, so it is useful in correlation.
+references:
+  - https://attack.mitre.org/techniques/T1033/
+author: Gurmandeep Johal
+date: 2026-12-09
+tags:
+  - attack.discovery
+  - attack.t1033
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  selection:
+    Image|endswith: '\whoami.exe'
+    CommandLine|contains:
+      - '/all'
+      - '/priv'
+      - '/groups'
+  condition: selection
+falsepositives:
+  - Help desk and admins troubleshooting permissions.
+level: low

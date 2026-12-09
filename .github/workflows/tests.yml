@@ -1,0 +1,31 @@
+name: tests
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        python-version: ["3.10", "3.12", "3.13"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+      - run: pip install -e ".[dev]"
+      - run: pytest -q
+      - name: Lint rules and simulations
+        run: soclab validate
+      - name: Coverage matrix is up to date
+        run: soclab coverage --check
+      - name: Sysmon config and Wazuh rules are well-formed XML
+        run: |
+          python -c "import xml.etree.ElementTree as ET; ET.parse('sysmon/sysmonconfig.xml')"
+          python -c "import xml.etree.ElementTree as ET; ET.fromstring('<r>' + open('detections/wazuh/local_rules.xml').read() + '</r>')"
+          python -c "import xml.etree.ElementTree as ET; ET.parse('wazuh/agent/ossec-agent-localfile.xml')"
+      - name: Docker Compose override is valid
+        run: |
+          python -c "import yaml; yaml.safe_load(open('wazuh/docker-compose.override.yml'))"

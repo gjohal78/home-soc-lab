@@ -1,0 +1,24 @@
+title: Local User Account Created (Security 4720)
+id: dbc5297b-eaa5-4dd2-aea2-66df4ac50524
+status: test
+description: |
+  Detects Windows Security event 4720 (a user account was created). It fires however the account was
+  made (net.exe, PowerShell, the GUI), so it backs up the net.exe command-line rule.
+references:
+  - https://attack.mitre.org/techniques/T1136/001/
+  - https://learn.microsoft.com/en-us/previous-versions/windows/it-pro/windows-10/security/threat-protection/auditing/event-4720
+author: Gurmandeep Johal
+date: 2026-12-09
+tags:
+  - attack.persistence
+  - attack.t1136.001
+logsource:
+  product: windows
+  service: security
+detection:
+  selection:
+    EventID: 4720
+  condition: selection
+falsepositives:
+  - Legitimate onboarding. Compare against approved change tickets.
+level: medium

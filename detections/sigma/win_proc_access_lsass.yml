@@ -1,0 +1,40 @@
+title: Suspicious Process Access to LSASS
+id: 3d5cb7b2-da3b-47fa-a460-e359ec878587
+status: test
+description: |
+  Detects a process opening lsass.exe with access rights that allow reading its memory (Sysmon event 10).
+  Catches credential dumpers that do not show an obvious command line. Security tools that legitimately
+  touch LSASS are filtered out and should be tuned per environment.
+references:
+  - https://attack.mitre.org/techniques/T1003/001/
+author: Gurmandeep Johal
+date: 2026-12-09
+tags:
+  - attack.credential-access
+  - attack.t1003.001
+logsource:
+  product: windows
+  category: process_access
+detection:
+  selection:
+    TargetImage|endswith: '\lsass.exe'
+    GrantedAccess:
+      - '0x1fffff'
+      - '0x1010'
+      - '0x1410'
+      - '0x143a'
+      - '0x147a'
+  filter_trusted:
+    SourceImage|startswith:
+      - 'C:\Program Files\Windows Defender\'
+      - 'C:\ProgramData\Microsoft\Windows Defender\'
+      - 'C:\Program Files (x86)\ossec-agent\'
+  filter_system:
+    SourceImage:
+      - 'C:\Windows\System32\wininit.exe'
+      - 'C:\Windows\System32\csrss.exe'
+      - 'C:\Windows\System32\svchost.exe'
+  condition: selection and not 1 of filter_*
+falsepositives:
+  - EDR, antivirus and backup agents. Add them to filter_trusted after checking the signer.
+level: high

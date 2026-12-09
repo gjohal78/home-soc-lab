@@ -1,0 +1,29 @@
+title: Scheduled Task Created With schtasks.exe
+id: fb9e043c-6ab4-4d8c-9b01-924d99ff409d
+status: test
+description: |
+  Detects a user (not SYSTEM) creating a scheduled task from the command line, a common persistence
+  and execution technique.
+references:
+  - https://attack.mitre.org/techniques/T1053/005/
+author: Gurmandeep Johal
+date: 2026-12-09
+tags:
+  - attack.persistence
+  - attack.execution
+  - attack.t1053.005
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  selection:
+    Image|endswith: '\schtasks.exe'
+    CommandLine|contains: '/create'
+  filter_system:
+    User|contains:
+      - 'NT AUTHORITY\SYSTEM'
+      - 'AUTORITE NT\'
+  condition: selection and not filter_system
+falsepositives:
+  - Software installers and admin scripts. Review the task name (/TN) and action (/TR).
+level: medium

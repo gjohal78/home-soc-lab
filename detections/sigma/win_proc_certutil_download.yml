@@ -1,0 +1,33 @@
+title: Certutil Used to Download a File
+id: 592694fa-1a6e-4300-aa89-6e55e945c5ac
+status: test
+description: |
+  Detects certutil.exe with -urlcache or -verifyctl and a URL. Certutil is a signed Windows binary that
+  attackers abuse to pull tools onto a host.
+references:
+  - https://attack.mitre.org/techniques/T1105/
+  - https://lolbas-project.github.io/lolbas/Binaries/Certutil/
+author: Gurmandeep Johal
+date: 2026-12-09
+tags:
+  - attack.command-and-control
+  - attack.t1105
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  selection_img:
+    - Image|endswith: '\certutil.exe'
+    - OriginalFileName: 'CertUtil.exe'
+  selection_flag:
+    CommandLine|contains:
+      - 'urlcache'
+      - 'verifyctl'
+  selection_url:
+    CommandLine|contains:
+      - 'http://'
+      - 'https://'
+  condition: all of selection_*
+falsepositives:
+  - Rare. Some admins test certificate revocation lists this way.
+level: high

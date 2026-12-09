@@ -1,0 +1,100 @@
+# Source of truth for the lab's attack simulations.
+# `soclab coverage` turns this into simulations/ATTACK-MATRIX.md and an ATT&CK Navigator layer,
+# and the test suite checks that each simulation's sample log fires its Sigma and Wazuh rules.
+#
+# Atomic test names and GUIDs come from github.com/redcanaryco/atomic-red-team (checked 2026-12-09).
+# Run them with Invoke-AtomicTest <technique> -TestGuids <guid> (see scripts/run-simulations.ps1).
+# Technique IDs follow MITRE ATT&CK v20 (Defense Evasion was split in v19; T1562.001 -> T1685).
+
+attack_version: "20"
+
+simulations:
+  - id: SIM-01
+    name: Encoded PowerShell command
+    technique: T1059.001
+    tactic: Execution
+    atomic: { technique: T1059.001, test: "PowerShell Command Execution", guid: a538de64-1c74-46ed-aa60-b995ed302598, admin: false }
+    telemetry: ["Sysmon 1 (process create)", "PowerShell 4104 (script block)"]
+    sigma: [win_proc_powershell_encoded_command.yml]
+    wazuh: [100100]
+    sample: samples/sysmon/sim01_t1059.001_encoded_powershell.jsonl
+
+  - id: SIM-02
+    name: Download a file with certutil
+    technique: T1105
+    tactic: Command and Control
+    atomic: { technique: T1105, test: "certutil download (urlcache)", guid: dd3b61dd-7bbc-48cd-ab51-49ad1a776df0, admin: false }
+    telemetry: ["Sysmon 1 (process create)", "Sysmon 3 (network)", "Sysmon 11 (file create)"]
+    sigma: [win_proc_certutil_download.yml]
+    wazuh: [100140]
+    sample: samples/sysmon/sim02_t1105_certutil_download.jsonl
+
+  - id: SIM-03
+    name: Registry Run key persistence
+    technique: T1547.001
+    tactic: Persistence
+    atomic: { technique: T1547.001, test: "Reg Key Run", guid: e55be3fd-3521-4610-9d1a-e210e42dcf05, admin: false }
+    telemetry: ["Sysmon 1 (reg.exe)", "Sysmon 13 (registry value set)"]
+    sigma: [win_reg_run_key_persistence.yml]
+    wazuh: [100130]
+    sample: samples/sysmon/sim03_t1547.001_run_key.jsonl
+
+  - id: SIM-04
+    name: Scheduled task created with schtasks
+    technique: T1053.005
+    tactic: Persistence
+    atomic: { technique: T1053.005, test: "Scheduled task Local", guid: 42f53695-ad4a-4546-abb6-7d837f644a71, admin: false }
+    telemetry: ["Sysmon 1 (process create)", "Security 4698 (task created, needs audit policy)"]
+    sigma: [win_proc_schtasks_create.yml]
+    wazuh: [100120]
+    sample: samples/sysmon/sim04_t1053.005_schtasks.jsonl
+
+  - id: SIM-05
+    name: User and privilege discovery with whoami
+    technique: T1033
+    tactic: Discovery
+    atomic: { technique: T1033, test: "User Discovery - whoami", guid: aab580c7-cc30-4a7c-b5a9-46a29066b022, admin: false }
+    telemetry: ["Sysmon 1 (process create)"]
+    sigma: [win_proc_whoami_discovery.yml]
+    wazuh: [100150]
+    sample: samples/sysmon/sim05_t1033_whoami.jsonl
+
+  - id: SIM-06
+    name: Local account created with net user
+    technique: T1136.001
+    tactic: Persistence
+    atomic: { technique: T1136.001, test: "Create a new user in a command prompt", guid: 6657864e-0323-4206-9344-ac9cd7265a4f, admin: true }
+    telemetry: ["Sysmon 1 (net.exe / net1.exe)", "Security 4720 (user created)"]
+    sigma: [win_proc_net_user_add.yml, win_security_user_created.yml]
+    wazuh: [100160]
+    sample: samples/sysmon/sim06_t1136.001_net_user_add.jsonl
+
+  - id: SIM-07
+    name: LSASS memory dump with comsvcs.dll
+    technique: T1003.001
+    tactic: Credential Access
+    atomic: { technique: T1003.001, test: "Dump LSASS.exe Memory using comsvcs.dll", guid: 2536dee2-12fb-459a-8c37-971844fa73be, admin: true }
+    telemetry: ["Sysmon 1 (rundll32.exe)", "Sysmon 10 (process access to lsass.exe)", "Sysmon 11 (.dmp file)"]
+    sigma: [win_proc_lsass_dump_comsvcs.yml, win_proc_access_lsass.yml]
+    wazuh: [100110, 100111]
+    sample: samples/sysmon/sim07_t1003.001_lsass_comsvcs.jsonl
+
+  - id: SIM-08
+    name: Turn off Microsoft Defender with Set-MpPreference
+    technique: T1685
+    tactic: Defense Impairment
+    atomic: { technique: T1685, test: "Tamper with Windows Defender ATP PowerShell", guid: 6b8df440-51ec-4d53-bf83-899591c9b5d7, admin: true }
+    telemetry: ["Sysmon 1 (powershell.exe)", "Defender 5001 (real-time protection disabled)", "PowerShell 4104"]
+    sigma: [win_proc_defender_tamper.yml]
+    wazuh: [100170]
+    sample: samples/sysmon/sim08_t1685_defender_tamper.jsonl
+
+  - id: SIM-09
+    name: Clear the System event log with wevtutil
+    technique: T1685.005
+    tactic: Defense Impairment
+    atomic: { technique: T1685.005, test: "Clear Logs", guid: e6abb60e-26b8-41da-8aae-0c35174b0967, admin: true }
+    telemetry: ["Sysmon 1 (wevtutil.exe)", "System 104 (log cleared)", "Security 1102 if the Security log is cleared"]
+    sigma: [win_proc_wevtutil_clear_log.yml]
+    wazuh: [100180]
+    sample: samples/sysmon/sim09_t1685.005_wevtutil_clear.jsonl

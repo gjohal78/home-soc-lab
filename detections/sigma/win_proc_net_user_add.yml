@@ -1,0 +1,29 @@
+title: Local User Account Created With net.exe
+id: bedc3d75-932f-44c2-8c33-22a5857736c9
+status: test
+description: |
+  Detects "net user <name> <password> /add", which creates a local account. Attackers add accounts to keep
+  access after the original foothold is removed.
+references:
+  - https://attack.mitre.org/techniques/T1136/001/
+author: Gurmandeep Johal
+date: 2026-12-09
+tags:
+  - attack.persistence
+  - attack.t1136.001
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  selection_img:
+    Image|endswith:
+      - '\net.exe'
+      - '\net1.exe'
+  selection_cli:
+    CommandLine|contains|all:
+      - ' user '
+      - '/add'
+  condition: selection_img and selection_cli
+falsepositives:
+  - Provisioning scripts. Check the parent process and who ran it.
+level: high

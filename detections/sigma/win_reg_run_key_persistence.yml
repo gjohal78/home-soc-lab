@@ -1,0 +1,31 @@
+title: Registry Run Key Value Set by a Non-Installer Process
+id: 4c3ca30a-4e61-41ff-af68-5e91d121da26
+status: test
+description: |
+  Detects a value being written under a Run or RunOnce key (Sysmon event 13) by a process outside the
+  Program Files folders. Programs in these keys start every time the user logs on.
+references:
+  - https://attack.mitre.org/techniques/T1547/001/
+author: Gurmandeep Johal
+date: 2026-12-09
+tags:
+  - attack.persistence
+  - attack.privilege-escalation
+  - attack.t1547.001
+logsource:
+  product: windows
+  category: registry_set
+detection:
+  selection:
+    TargetObject|contains:
+      - '\SOFTWARE\Microsoft\Windows\CurrentVersion\Run\'
+      - '\SOFTWARE\Microsoft\Windows\CurrentVersion\RunOnce\'
+      - '\SOFTWARE\WOW6432Node\Microsoft\Windows\CurrentVersion\Run\'
+  filter_installers:
+    Image|startswith:
+      - 'C:\Program Files\'
+      - 'C:\Program Files (x86)\'
+  condition: selection and not filter_installers
+falsepositives:
+  - Portable apps and updaters that run from the user profile (e.g. some chat clients). Tune by Image.
+level: medium

@@ -1,0 +1,88 @@
+{
+  "name": "Home SOC lab detection coverage",
+  "versions": {
+    "attack": "20",
+    "layer": "4.5"
+  },
+  "domain": "enterprise-attack",
+  "description": "Techniques simulated with Atomic Red Team and detected by the lab's Sigma and Wazuh rules.",
+  "techniques": [
+    {
+      "techniqueID": "T1003.001",
+      "score": 1,
+      "color": "#31a354",
+      "comment": "SIM-07: LSASS memory dump with comsvcs.dll",
+      "enabled": true
+    },
+    {
+      "techniqueID": "T1033",
+      "score": 1,
+      "color": "#31a354",
+      "comment": "SIM-05: User and privilege discovery with whoami",
+      "enabled": true
+    },
+    {
+      "techniqueID": "T1053.005",
+      "score": 1,
+      "color": "#31a354",
+      "comment": "SIM-04: Scheduled task created with schtasks",
+      "enabled": true
+    },
+    {
+      "techniqueID": "T1059.001",
+      "score": 1,
+      "color": "#31a354",
+      "comment": "SIM-01: Encoded PowerShell command",
+      "enabled": true
+    },
+    {
+      "techniqueID": "T1105",
+      "score": 1,
+      "color": "#31a354",
+      "comment": "SIM-02: Download a file with certutil",
+      "enabled": true
+    },
+    {
+      "techniqueID": "T1136.001",
+      "score": 1,
+      "color": "#31a354",
+      "comment": "SIM-06: Local account created with net user",
+      "enabled": true
+    },
+    {
+      "techniqueID": "T1547.001",
+      "score": 1,
+      "color": "#31a354",
+      "comment": "SIM-03: Registry Run key persistence",
+      "enabled": true
+    },
+    {
+      "techniqueID": "T1685",
+      "score": 1,
+      "color": "#31a354",
+      "comment": "SIM-08: Turn off Microsoft Defender with Set-MpPreference",
+      "enabled": true
+    },
+    {
+      "techniqueID": "T1685.005",
+      "score": 1,
+      "color": "#31a354",
+      "comment": "SIM-09: Clear the System event log with wevtutil",
+      "enabled": true
+    }
+  ],
+  "gradient": {
+    "colors": [
+      "#ffffff",
+      "#31a354"
+    ],
+    "minValue": 0,
+    "maxValue": 1
+  },
+  "legendItems": [
+    {
+      "label": "Simulated and detected",
+      "color": "#31a354"
+    }
+  ]
+}

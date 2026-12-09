@@ -1,0 +1,29 @@
+title: LSASS Memory Dump With comsvcs.dll MiniDump
+id: 6e4adf4d-2bbd-4bcf-846b-7b93c56d9c9f
+status: test
+description: |
+  Detects rundll32.exe calling the MiniDump export of the built-in comsvcs.dll, a "living off the land"
+  way to dump LSASS memory and steal credentials offline.
+references:
+  - https://attack.mitre.org/techniques/T1003/001/
+  - https://lolbas-project.github.io/lolbas/Libraries/comsvcs/
+author: Gurmandeep Johal
+date: 2026-12-09
+tags:
+  - attack.credential-access
+  - attack.t1003.001
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  selection_img:
+    - Image|endswith: '\rundll32.exe'
+    - OriginalFileName: 'RUNDLL32.EXE'
+  selection_cli:
+    CommandLine|contains|all:
+      - 'comsvcs'
+      - 'minidump'
+  condition: selection_img and selection_cli
+falsepositives:
+  - None expected. Legitimate crash dumping does not use this command line.
+level: critical
