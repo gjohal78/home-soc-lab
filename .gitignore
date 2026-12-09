@@ -1,0 +1,15 @@
+__pycache__/
+*.pyc
+.venv/
+venv/
+*.egg-info/
+build/
+dist/
+.pytest_cache/
+.env
+# Cloned by scripts/deploy-wazuh.sh; contains generated certificates.
+wazuh/wazuh-docker/
+# Real exported logs from the lab VM can contain usernames, hostnames and IPs. Sanitize before committing.
+private-logs/
+*.evtx
+*.dmp
