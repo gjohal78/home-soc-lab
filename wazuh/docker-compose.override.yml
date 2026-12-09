@@ -1,0 +1,12 @@
+# Lab additions on top of the official Wazuh single-node stack (wazuh/wazuh-docker, tag v4.14.11).
+# scripts/deploy-wazuh.sh copies this file and the custom rules into wazuh-docker/single-node/,
+# where `docker compose` merges it with docker-compose.yml automatically.
+services:
+  wazuh.manager:
+    volumes:
+      # Custom detections from detections/wazuh/local_rules.xml
+      - ./config/soc_lab/local_rules.xml:/var/ossec/etc/rules/local_rules.xml
+  wazuh.indexer:
+    environment:
+      # Lab VM has limited RAM. Raise to 2g or more if the dashboard is slow.
+      - "OPENSEARCH_JAVA_OPTS=-Xms1g -Xmx1g"
