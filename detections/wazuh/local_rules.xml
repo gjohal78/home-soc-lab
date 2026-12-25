@@ -7,6 +7,8 @@
   - Every alerting rule carries a MITRE ATT&CK ID (checked by `soclab validate`).
   - Patterns use pcre2 and avoid matching backslashes. Wazuh can store Windows paths with escaped
     backslashes, so `(?i)rundll32\.exe$` is more reliable than `(?i)\\System32\\rundll32\.exe`.
+  - When a built-in rule matches the same event first, a custom rule has to be its child (if_sid). Wazuh
+    follows one branch only: level 0 rules are tried first, then the highest level, then load order.
   - Each rule has a twin Sigma rule in detections/sigma/ so the logic is portable to other SIEMs.
 -->
 
@@ -58,9 +60,10 @@
     </mitre>
   </rule>
 
-  <!-- T1547.001: Run / RunOnce value written by a non-installer process (Sysmon event 13) -->
+  <!-- T1547.001: Run / RunOnce value written by a non-installer process (Sysmon event 13).
+       Child of built-in rule 92300 (level 0), which takes every Run key event before a sibling can. -->
   <rule id="100130" level="10">
-    <if_group>sysmon_event_13</if_group>
+    <if_sid>92300</if_sid>
     <field name="win.eventdata.targetObject" type="pcre2">(?i)CurrentVersion.{1,2}Run(Once)?.{1,2}</field>
     <field name="win.eventdata.image" type="pcre2" negate="yes">(?i)^C:.{1,2}Program Files</field>
     <description>Run key persistence set by $(win.eventdata.image): $(win.eventdata.targetObject)</description>
@@ -80,9 +83,11 @@
     </mitre>
   </rule>
 
-  <!-- T1033: whoami asked for privileges or groups (Sysmon event 1). Low level: correlation only. -->
+  <!-- T1033: whoami asked for privileges or groups (Sysmon event 1). Low level: correlation only.
+       Two parents: 61603 is any process creation, 92032 is the built-in rule that takes the event when
+       the parent is "cmd.exe /c". -->
   <rule id="100150" level="3">
-    <if_group>sysmon_event1</if_group>
+    <if_sid>61603, 92032</if_sid>
     <field name="win.eventdata.image" type="pcre2">(?i)whoami\.exe$</field>
     <field name="win.eventdata.commandLine" type="pcre2">(?i)/(all|priv|groups)</field>
     <description>Whoami privilege/group discovery by $(win.eventdata.user)</description>

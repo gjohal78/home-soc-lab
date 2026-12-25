@@ -43,6 +43,21 @@ SYSMON_BASE = {
     15: (61617, "sysmon_event_15"),
 }
 
+# Built-in Wazuh rules known to take an event before a custom sibling rule can. Copied from the
+# 4.14 ruleset (0800-sysmon_id_1.xml and 0860-sysmon_id_13.xml). This is not the full ruleset: add a
+# rule here when a replay on the real manager shows it pre-empting one of ours.
+# (ID, level, parent IDs, parent groups, {field: pattern})
+BUILTIN_RULES = [
+    (92032, 3, [61603], [], {
+        "win.eventdata.parentImage": r"(?i)cmd\.EXE",
+        "win.eventdata.parentCommandLine": r"(?i)\s/C\s",
+    }),
+    (92300, 0, [], ["sysmon_event_13"], {
+        "win.eventdata.targetObject":
+            r"(?i)SOFTWARE\\(WOW6432NODE\\)?MICROSOFT\\WINDOWS( NT)?\\CURRENTVERSION\\RUN",
+    }),
+]
+
 
 class WazuhRuleError(ValueError):
     """Raised when the rules file cannot be parsed."""
@@ -65,6 +80,14 @@ class WazuhRule:
     fields: list[FieldCheck] = field(default_factory=list)
     mitre: list[str] = field(default_factory=list)
     groups: list[str] = field(default_factory=list)
+
+
+def _builtin_rules() -> list[WazuhRule]:
+    return [
+        WazuhRule(rule_id=sid, level=level, description="built-in", if_sid=parents, if_group=groups,
+                  fields=[FieldCheck(name, pattern) for name, pattern in fields.items()])
+        for sid, level, parents, groups, fields in BUILTIN_RULES
+    ]
 
 
 def load_rules(path: str | Path) -> list[WazuhRule]:
@@ -108,7 +131,8 @@ def _parse_rule(node: ET.Element, group_names: list[str]) -> WazuhRule:
 def validate_rules(rules: list[WazuhRule]) -> list[str]:
     problems = []
     seen: set[int] = set()
-    known_sids = {sid for sid, _ in SYSMON_BASE.values()} | {r.rule_id for r in rules}
+    known_sids = {sid for sid, _ in SYSMON_BASE.values()} | {row[0] for row in BUILTIN_RULES}
+    known_sids |= {r.rule_id for r in rules}
     for rule in rules:
         tag = f"rule {rule.rule_id}"
         if rule.rule_id not in CUSTOM_ID_RANGE:
@@ -158,12 +182,13 @@ def to_wazuh_event(event: dict[str, Any]) -> dict[str, str]:
     return flat
 
 
-def evaluate(rules: list[WazuhRule], event: dict[str, Any]) -> list[WazuhRule]:
-    """Return the chain of custom rules Wazuh would walk for an event.
+def _walk(rules: list[WazuhRule], event: dict[str, Any]) -> list[WazuhRule]:
+    """Every rule, built-in or custom, that Wazuh would walk through for an event.
 
-    Like the real engine, it starts at the built-in Sysmon rule, then takes the
-    first child rule (in file order) whose conditions match, then that rule's
-    first matching child, and so on. The last rule in the chain is the alert.
+    Like the real engine, it starts at the built-in Sysmon rule, then takes the first
+    child rule whose conditions match, then that rule's first matching child, and so on.
+    Siblings are tried in Wazuh's order: level 0 first, then highest level, then load
+    order (the built-in ruleset loads before local_rules.xml).
     """
     flat = to_wazuh_event(event)
     if event.get("Channel") != SYSMON:
@@ -171,13 +196,14 @@ def evaluate(rules: list[WazuhRule], event: dict[str, Any]) -> list[WazuhRule]:
     base = SYSMON_BASE.get(int(event.get("EventID", 0)))
     if not base:
         return []
+    ordered = sorted(_builtin_rules() + rules, key=lambda r: (r.level != 0, -r.level))
     current_sid, groups = base[0], {base[1]}
     chain: list[WazuhRule] = []
     while True:
         child = next(
             (
                 rule
-                for rule in rules
+                for rule in ordered
                 if rule not in chain
                 and (current_sid in rule.if_sid or groups.intersection(rule.if_group))
                 and all(_field_matches(check, flat) for check in rule.fields)
@@ -190,8 +216,14 @@ def evaluate(rules: list[WazuhRule], event: dict[str, Any]) -> list[WazuhRule]:
         current_sid, groups = child.rule_id, set(child.groups)
 
 
+def evaluate(rules: list[WazuhRule], event: dict[str, Any]) -> list[WazuhRule]:
+    """The custom rules in the chain. The last rule in the chain is the alert."""
+    builtin_ids = {row[0] for row in BUILTIN_RULES}
+    return [rule for rule in _walk(rules, event) if rule.rule_id not in builtin_ids]
+
+
 def alert_for(rules: list[WazuhRule], event: dict[str, Any]) -> WazuhRule | None:
-    """The rule that would raise the alert for this event, if any."""
+    """The custom rule that would raise the alert for this event, if any."""
     chain = evaluate(rules, event)
     return chain[-1] if chain else None
 

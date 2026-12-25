@@ -28,6 +28,9 @@ Each detection goes through the same loop:
 - `if_group` values for Sysmon come from Wazuh's `0595-win-sysmon_rules.xml`: `sysmon_event1`, `sysmon_event3`,
   `sysmon_event_10`, `sysmon_event_11`, `sysmon_event_13` (note the underscore from event 10 up).
 - Field names are the Sysmon names with a lower-case first letter: `CommandLine` becomes `win.eventdata.commandLine`.
+- If a built-in rule matches the same event, make the custom rule its child with `if_sid`. Wazuh follows one branch
+  only, so a sibling that is tried later never sees the event. Siblings are tried level 0 first, then highest level,
+  then load order.
 - Avoid matching backslashes in paths. Match the file name (`rundll32\.exe$`) instead.
 - Levels: 3 = low/correlation only, 7-11 = investigate, 12+ = high, 15 = drop everything.
 
@@ -49,7 +52,8 @@ soclab coverage --write                           # rebuild ATTACK-MATRIX.md and
 To hunt over real lab logs, export them on the VM with `scripts/export-events-jsonl.ps1` (writes to the
 git-ignored `private-logs/`).
 
-`soclab`'s Wazuh evaluator mimics the engine (base Sysmon rule, then the first matching child rule, and so on) so
+`soclab`'s Wazuh evaluator mimics the engine (base Sysmon rule, then the first matching child rule, including the
+built-in rules listed in `BUILTIN_RULES`) so
 CI can catch broken regexes and rules that stopped firing. It is not a full re-implementation of Wazuh:
 `wazuh-logtest` on the real manager is the final check.
 
@@ -64,6 +68,24 @@ CI can catch broken regexes and rules that stopped firing. It is not a full re-i
 
 ## Lessons learned
 
-*(Fill in after running the simulations on the VM: what fired, what did not, and what I changed.)*
+### Replaying the sample logs into Wazuh 4.14.11 (2026-12-25)
+
+The synthetic logs in `samples/` were replayed into a real manager. `soclab` said all 10 rules fire. The real engine
+said 8 of 10.
+
+| Rule | What happened | Fix |
+|---|---|---|
+| 100130 Run key | Built-in rule 92300 (level 0) took every Run key event first. When PowerShell wrote the key there was no alert at all | Child of 92300 |
+| 100150 whoami | Built-in rule 92032 (`cmd.exe /c`) took the event first and raised a generic alert | Child of 61603 and 92032 |
+
+After the fix, the same replay fires all 10 custom rules and none on the benign baseline. `soclab` now models these two
+built-in rules, so the simulation tests fail if either rule goes back to its old parent.
+
+Known overlap: built-in rule 92075 (level 12, T1105) still raises the alert instead of 100140 when certutil saves an
+`.exe` or `.dll`. The level and technique are the same, so nothing is missed.
+
+### Running the simulations on the VM
+
+*(Fill in after running the simulations: what fired, what did not, and what I changed.)*
 
 - TODO
